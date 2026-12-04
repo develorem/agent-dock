@@ -470,6 +470,44 @@ public partial class MainWindow : Window
         await OpenWorkspaceFile(dialog.FileName);
     }
 
+    private async void CloseWorkspace_Click(object sender, RoutedEventArgs e)
+    {
+        if (_remoteServer.IsRunning)
+        {
+            ThemedMessageBox.Show(this,
+                "Stop server mode before closing the workspace.",
+                "Server Mode Active");
+            return;
+        }
+
+        if (_workspaceLoading)
+            return;
+
+        if (!PromptSaveIfDirty())
+            return; // user cancelled
+
+        _workspaceLoading = true;
+        try
+        {
+            // Same teardown as opening another workspace, minus the restore
+            ShowBusyOverlay("Closing workspace…");
+            await Dispatcher.Yield(DispatcherPriority.Background);
+
+            _suppressDirty = true;
+            CloseAllProjects();
+            _currentWorkspacePath = null;
+            _workspaceDirty = false;
+            UpdateTitleBar();
+            PopulateRecentWorkspacesMenu();
+        }
+        finally
+        {
+            _suppressDirty = false;
+            HideBusyOverlay();
+            _workspaceLoading = false;
+        }
+    }
+
     private void SaveWorkspace_Click(object sender, RoutedEventArgs e) => SaveWorkspace();
 
     private void Exit_Click(object sender, RoutedEventArgs e)

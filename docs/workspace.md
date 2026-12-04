@@ -47,6 +47,10 @@ The format is at **v2**. Older v1 files still load — they come up with no grou
 
 Loading closes any currently open projects first. If the current workspace has unsaved changes, you're prompted to save.
 
+## Closing a workspace
+
+**File → Close Workspace** closes every project and returns to the empty-state screen you see on a fresh launch (with the recent workspaces listed). If the workspace has unsaved changes you're prompted to save first; Cancel keeps it open. It's unavailable while server mode is running — stop server mode first.
+
 ### Opening progress
 
 A workspace with a lot of projects used to look like a hung window. Opening now shows a **modal overlay with a spinner, the project being opened, a counter and a progress bar**, and it swallows clicks while the restore runs so a stray double-click can't land somewhere unintended. The restore yields between projects rather than blocking, which is what lets the spinner actually spin.
