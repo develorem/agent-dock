@@ -908,20 +908,35 @@
                                                Foreground="{DynamicResource ChatSubtleForeground}"
                                                FontStyle="Italic" />
                                 </StackPanel>
-                                <ScrollViewer MaxHeight="300"
+                                <!-- Virtualized: a long tool chain (hundreds of entries, each with
+                                     a TextBox) used to realize every entry in a plain StackPanel and
+                                     re-measure them all on each streamed update, freezing the tab.
+                                     The scroller lives in the template so VirtualizingStackPanel can
+                                     implement IScrollInfo and realize only the visible entries. -->
+                                <ItemsControl ItemsSource="{Binding Entries}"
+                                              MaxHeight="300"
                                               Margin="0,2,0,0"
-                                              VerticalScrollBarVisibility="Auto"
-                                              HorizontalScrollBarVisibility="Disabled"
-                                              ctrl:AutoScroll.ToEnd="True">
-                                    <ScrollViewer.Visibility>
-                                        <Binding Path="IsExpanded">
-                                            <Binding.Converter>
-                                                <BooleanToVisibilityConverter />
-                                            </Binding.Converter>
-                                        </Binding>
-                                    </ScrollViewer.Visibility>
-                                    <ItemsControl ItemsSource="{Binding Entries}" />
-                                </ScrollViewer>
+                                              ScrollViewer.CanContentScroll="True"
+                                              VirtualizingPanel.IsVirtualizing="True"
+                                              VirtualizingPanel.VirtualizationMode="Recycling"
+                                              VirtualizingPanel.ScrollUnit="Pixel"
+                                              Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                                          HorizontalScrollBarVisibility="Disabled"
+                                                          CanContentScroll="True"
+                                                          ctrl:AutoScroll.ToEnd="True">
+                                                <ItemsPresenter />
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <VirtualizingStackPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
                             </StackPanel>
                         </Border>
                     </DataTemplate>

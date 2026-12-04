@@ -18,6 +18,13 @@ public interface IAccountManager
     Process? LaunchLogin(string accountId);
     Process? LaunchConsole(string? accountId, string? workingDirectory = null, string? resumeSessionId = null);
     Task<bool> RunLoginAsync(string accountId, CancellationToken ct = default);
+
+    /// <summary>Names of claude.ai connectors the CLI has flagged as needing re-authorization for
+    /// this account (empty when none, or when the CLI hasn't recorded any).</summary>
+    IReadOnlyList<string> ReadConnectorsNeedingAuth(string accountId);
+
+    /// <summary>Opens the claude.ai connectors settings page in the default browser.</summary>
+    void OpenConnectorsPage();
 }
 
 /// <summary>Outcome of a plan-usage fetch.</summary>

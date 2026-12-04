@@ -61,6 +61,20 @@ Once a session is running, the account it's using shows up in two places:
 
 Both go quiet when the session ends, and neither appears at all if you have no accounts configured.
 
+### Re-authorizing a failed connector
+
+Claude.ai connectors (Notion, monday.com, …) are re-authorized on the claude.ai website while signed in as the account that owns them — which, with several accounts, is rarely the account your browser is on.
+
+The **🔑 Connectors** button on the project toolbar shortens that. It appears whenever the tab is running a session on a named account (not on remote tabs, and not on the machine-default login):
+
+1. Click it. Agent Dock re-runs that account's sign-in, pre-filled with its email address, so the login link is emailed to the right address. A note in the chat tells you so.
+2. Open the emailed link. That signs your browser in as the account that owns the connector.
+3. When the sign-in finishes, Agent Dock opens the claude.ai **connectors** page in your default browser. Click **Reconnect** on the connector.
+
+When the `claude` CLI has flagged connectors as needing authorization for the account, the button shows a **●** and its tooltip names them. That flag comes from the CLI's own cache, so treat it as a hint — it can lag a little behind reality.
+
+If your browser is already signed in to claude.ai as a *different* account, the emailed link may not switch it; log out of claude.ai first in that case.
+
 ---
 
 ## The usage indicator

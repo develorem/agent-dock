@@ -393,6 +393,57 @@ public partial class AiChatControl : UserControl
     /// this session's account against the usage bar's per-account accent colors.</summary>
     public string? AccountId => _sessionAccountId;
 
+    /// <summary>True when this tab runs a local session on a named account — the only case where
+    /// re-authorizing connectors is something this machine can help with. A remote tab's account
+    /// lives on the host; with no account chosen there is no login to re-run.</summary>
+    public bool CanReconnectConnectors => !IsRemote && _sessionAccountId != null;
+
+    /// <summary>Connectors the CLI has flagged as needing re-authorization on this session's
+    /// account. A hint read from the CLI's cache, not a live check.</summary>
+    public IReadOnlyList<string> ConnectorsNeedingAuth =>
+        CanReconnectConnectors ? _accounts.ReadConnectorsNeedingAuth(_sessionAccountId!) : [];
+
+    private bool _reconnectingConnectors;
+
+    /// <summary>
+    /// Shortcut for a connector that has lost authorization. Connectors are re-authorized on
+    /// claude.ai while signed in as the owning account, which is rarely the account the browser is
+    /// on. So this re-runs the account's own sign-in (<c>claude auth login --email …</c>, which
+    /// emails the login link to that address); clicking that link signs the browser in as the right
+    /// account, and once the login finishes the connectors page is opened ready to use.
+    /// </summary>
+    public async Task ReconnectConnectorsAsync()
+    {
+        var accountId = _sessionAccountId;
+        if (_reconnectingConnectors || !CanReconnectConnectors || accountId == null)
+            return;
+
+        _reconnectingConnectors = true;
+        ReconnectingConnectorsChanged?.Invoke();
+        try
+        {
+            _log.Info($"AiChatControl: reconnect connectors for account id={accountId}");
+            AddSystemMessage(
+                $"Re-signing in \"{AccountLabel}\" — open the login link emailed to " +
+                $"{_accounts.ReadEmail(accountId) ?? "that account"}. The connectors page opens " +
+                "when sign-in finishes.");
+
+            await _accounts.RunLoginAsync(accountId);
+            _accounts.OpenConnectorsPage();
+        }
+        finally
+        {
+            _reconnectingConnectors = false;
+            ReconnectingConnectorsChanged?.Invoke();
+        }
+    }
+
+    public bool IsReconnectingConnectors => _reconnectingConnectors;
+
+    /// <summary>Raised when a connector re-authorization starts or ends, so the toolbar can
+    /// disable its button for the duration.</summary>
+    public event Action? ReconnectingConnectorsChanged;
+
     /// <summary>
     /// The account id remembered for this project (persisted in .agentdock/settings.json).
     /// Seeds the picker on load and is rewritten whenever the user picks a different login.

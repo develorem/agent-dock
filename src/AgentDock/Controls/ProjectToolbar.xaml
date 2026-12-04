@@ -73,6 +73,10 @@
                             Style="{StaticResource ToolbarFlatButton}"
                             Click="ScheduledButton_Click"
                             Visibility="Collapsed" />
+                    <Button x:Name="ConnectorsButton"
+                            Style="{StaticResource ToolbarFlatButton}"
+                            Click="ConnectorsButton_Click"
+                            Visibility="Collapsed" />
                     <Button x:Name="AutopilotButton"
                             Style="{StaticResource ToolbarFlatButton}"
                             Click="AutopilotButton_Click"

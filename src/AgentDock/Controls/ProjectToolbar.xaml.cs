@@ -51,10 +51,23 @@ public partial class ProjectToolbar : UserControl
             PanelTogglesPanel.Children.Add(button);
         }
 
-        _chat.SessionStateChanged += _ => UpdateStartStopButton();
+        _chat.SessionStateChanged += _ =>
+        {
+            UpdateStartStopButton();
+            UpdateConnectorsButton();
+        };
         _chat.ScheduleChanged += UpdateQueueIndicators;
+        _chat.ReconnectingConnectorsChanged += UpdateConnectorsButton;
+
+        // The CLI flags a connector as needing auth mid-session, with no event for it, so poll its
+        // cache file (a tiny read) rather than only checking at state changes.
+        var connectorsTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        connectorsTimer.Tick += (_, _) => UpdateConnectorsButton();
+        Loaded += (_, _) => { connectorsTimer.Start(); UpdateConnectorsButton(); };
+        Unloaded += (_, _) => connectorsTimer.Stop();
 
         UpdateStartStopButton();
+        UpdateConnectorsButton();
         UpdateQueueIndicators();
         RefreshPanelToggles();
     }
@@ -75,6 +88,34 @@ public partial class ProjectToolbar : UserControl
         else
             _ = _chat.EndSessionAsync();
     }
+
+    // --- connectors ---
+
+    private void UpdateConnectorsButton()
+    {
+        // Only meaningful for a local session on a named account: that account is the one whose
+        // connectors need re-authorizing on claude.ai.
+        if (!_chat.CanReconnectConnectors)
+        {
+            ConnectorsButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        ConnectorsButton.Visibility = Visibility.Visible;
+        ConnectorsButton.IsEnabled = !_chat.IsReconnectingConnectors;
+
+        var needAuth = _chat.ConnectorsNeedingAuth;
+        var label = _chat.AccountLabel;
+        ConnectorsButton.Content = needAuth.Count > 0 ? "🔑 Connectors ●" : "🔑 Connectors";
+        ConnectorsButton.ToolTip = needAuth.Count > 0
+            ? $"Needs re-authorization on \"{label}\": {string.Join(", ", needAuth)}.\n" +
+              "Click to sign this account in again and open the claude.ai connectors page."
+            : $"Re-authorize connectors for \"{label}\": signs this account in again (login link is " +
+              "emailed), then opens the claude.ai connectors page.";
+    }
+
+    private async void ConnectorsButton_Click(object sender, RoutedEventArgs e) =>
+        await _chat.ReconnectConnectorsAsync();
 
     // --- panels ---
 

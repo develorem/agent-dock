@@ -45,6 +45,8 @@ public class ClaudeSession : IDisposable
     // HasBackgroundWork to show "idle but still busy" rather than a solid-green
     // "available" diamond (see MainWindow.RefreshBackgroundWorkVisual).
     private readonly HashSet<string> _activeBackgroundTasks = [];
+    // Guarded by the same lock as _activeBackgroundTasks.
+    private readonly HashSet<string> _finishedBackgroundTasks = [];
 
     /// <summary>
     /// True while one or more subagents / background tasks are still running, even if
@@ -640,9 +642,21 @@ public class ClaudeSession : IDisposable
         {
             var wasActive = _activeBackgroundTasks.Count > 0;
             if (evt.IsTerminal)
+            {
                 _activeBackgroundTasks.Remove(evt.TaskId);
-            else
+                _finishedBackgroundTasks.Add(evt.TaskId);
+            }
+            else if (evt.Subtype == "task_started")
+            {
+                _finishedBackgroundTasks.Remove(evt.TaskId);
                 _activeBackgroundTasks.Add(evt.TaskId);
+            }
+            else if (!_finishedBackgroundTasks.Contains(evt.TaskId))
+            {
+                // Progress / non-status updates must not resurrect a task that already
+                // finished — that left the tab flashing green forever, even once viewed.
+                _activeBackgroundTasks.Add(evt.TaskId);
+            }
             changed = (_activeBackgroundTasks.Count > 0) != wasActive;
         }
 
@@ -662,6 +676,7 @@ public class ClaudeSession : IDisposable
         {
             changed = _activeBackgroundTasks.Count > 0;
             _activeBackgroundTasks.Clear();
+            _finishedBackgroundTasks.Clear();
         }
 
         if (changed)

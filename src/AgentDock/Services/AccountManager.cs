@@ -375,6 +375,45 @@ public sealed class AccountManager(
         return signedIn;
     }
 
+    private const string ConnectorsPageUrl = "https://claude.ai/settings/connectors";
+
+    /// <summary>
+    /// Reads the CLI's own <c>mcp-needs-auth-cache.json</c> for this account: a JSON object keyed
+    /// by connector name ("claude.ai Notion", …) for every connector whose last connection attempt
+    /// was refused for lack of authorization. It is the CLI's cache, so it can lag the truth by a
+    /// little; callers should present it as a hint, not a verdict. Read-only — never written here.
+    /// </summary>
+    public IReadOnlyList<string> ReadConnectorsNeedingAuth(string accountId)
+    {
+        try
+        {
+            var file = Path.Combine(ConfigDirFor(accountId), "mcp-needs-auth-cache.json");
+            if (!File.Exists(file))
+                return [];
+
+            if (JsonNode.Parse(File.ReadAllText(file)) is not JsonObject obj)
+                return [];
+
+            return obj.Select(kv => kv.Key).OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    public void OpenConnectorsPage()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(ConnectorsPageUrl) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            log.Warn($"AccountManager: could not open connectors page — {ex.Message}");
+        }
+    }
+
     /// <summary>
     /// Fallback for a <c>claude</c> that isn't directly executable (a batch shim).
     /// Uses <c>/c</c> so the window closes when the login finishes — the old <c>/k</c>
